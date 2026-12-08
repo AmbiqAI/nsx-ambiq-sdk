@@ -87,10 +87,12 @@ static uint32_t nsx_power_platform_shutdown_peripherals(const nsx_power_config_t
     return NSX_STATUS_SUCCESS;
 }
 
+/* 32 buffers; unused shared lines age out after 1024 to 3072 cycles. Keep in
+ * step with nsx_platform_daxi_init() in nsx-core (apollo4p/nsx_system_platform.c). */
 static uint32_t nsx_power_configure_daxi(void) {
     am_hal_daxi_config_t daxi_cfg = {
         .bDaxiPassThrough = false,
-        .bAgingSEnabled = false,
+        .bAgingSEnabled = true,
         .eAgingCounter = AM_HAL_DAXI_CONFIG_AGING_1024,
         .eNumBuf = AM_HAL_DAXI_CONFIG_NUMBUF_32,
         .eNumFreeBuf = AM_HAL_DAXI_CONFIG_NUMFREEBUF_3,

@@ -27,6 +27,7 @@ static void contract_startup(const char *scenario) {
     }
     if(!strcmp(scenario,"fail-core")) failure=CORE;
     if(!strcmp(scenario,"fail-cache")) failure=CACHE;
+    if(!strcmp(scenario,"fail-daxi")) failure=DAXI;
     output_count(0);
     unsigned status;
     if(staged) {
@@ -56,12 +57,19 @@ static void contract_startup(const char *scenario) {
 #if defined(AM_PART_APOLLO3) || defined(AM_PART_APOLLO3P) || defined(AM_PART_APOLLO4P) || defined(AM_PART_APOLLO4L)
         assert(position(CACHE_CONFIG) < position(CACHE_ENABLE));
         assert(position(CACHE_ENABLE) < position(FPU));
+#if defined(AM_PART_APOLLO4P) || defined(AM_PART_APOLLO4L)
+        assert(position(CACHE_ENABLE) < position(DAXI) && position(DAXI) < position(FPU));
+#endif
 #else
         assert(position(CPDLP) < position(SPOT) && position(SPOT) < position(FPU));
 #endif
         assert(position(FPU) < position(STACK) && position(STACK) < position(CACHE));
     } else {
         assert(seen(BSP) == 1 && position(CORE) < position(BSP));
+#if defined(AM_PART_APOLLO4P) || defined(AM_PART_APOLLO4L)
+        /* NSX's DAXI setting replaces the one am_bsp_low_power_init() applies. */
+        assert(seen(DAXI) == 1 && position(BSP) < position(DAXI));
+#endif
         if(cfg.enable_cache) assert(position(BSP) < position(CACHE));
     }
     assert(seen(CACHE) == (unsigned)cfg.enable_cache);

@@ -296,9 +296,11 @@
  *         flushes DAXI, AP5 cleans the D-cache. Operates on data only; it does
  *         not maintain the instruction cache.
  *       - nsx_cache_invalidate_observed_data(): discard stale CPU copies so
- *         the next read observes external writes (host/DMA -> device). Only
- *         AP5-class parts expose a real data-cache invalidate; on AP2/AP3/AP4
- *         data memory is not CPU read-cached, so this reports unsupported.
+ *         the next read observes external writes (host/DMA -> device). AP5
+ *         invalidates the D-cache; AP4 invalidates the DAXI line buffers,
+ *         which hold read data for SSRAM, extended SRAM and MSPI apertures.
+ *         AP2/AP3 data memory is not CPU read-cached, so this reports
+ *         unsupported there.
  *       - nsx_cache_sync_shared_data(): conservative bidirectional sync point
  *         for a shared buffer. AP4 drains+invalidates DAXI, AP5 performs a
  *         clean+invalidate.
@@ -334,7 +336,7 @@
   #define NSX_CACHE_HAS_PUBLISH_WRITES 0
 #endif
 
-#if defined(NSX_CACHE_FAMILY_AP5_)
+#if defined(NSX_CACHE_FAMILY_AP4_) || defined(NSX_CACHE_FAMILY_AP5_)
   #define NSX_CACHE_HAS_INVALIDATE_OBSERVED 1
 #else
   #define NSX_CACHE_HAS_INVALIDATE_OBSERVED 0

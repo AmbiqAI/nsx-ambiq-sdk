@@ -299,8 +299,10 @@ uint32_t status = nsx_power_configure(&cfg); // Check before starting drivers.
 
 AP3/3P still leave both memory fields unmanaged. AP330/AP510-family policies
 are unchanged. Accepted AP4 startup retains the mandatory vendor baseline and
-existing DAXI setup; this does not qualify arbitrary pre-startup DMA, runtime
-profile switching, custom allocators or sleep retention. Constrained layouts
+sets NSX's DAXI setting (32 buffers, unused shared lines aged out after 1024
+to 3072 cycles; see the nsx-core README); this does not qualify arbitrary
+pre-startup DMA, runtime profile switching, custom allocators or sleep
+retention. Constrained layouts
 and independent reductions remain a separate follow-up under #137.
 
 The `memory-preflight` AP4 KXR hardware profile checks all three rejected

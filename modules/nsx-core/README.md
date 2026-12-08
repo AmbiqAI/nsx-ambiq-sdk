@@ -200,13 +200,22 @@ Capability matrix (✓ = honored, — = reports `NSX_CACHE_UNSUPPORTED`):
 | --- | :---: | :---: | :---: | :---: | --- |
 | Apollo2 | ✓ | — | — | — | enable/disable only; no public bus-flush |
 | Apollo3 / 3P | ✓ | ✓ | — | — | `am_hal_sysctrl_bus_write_flush()` (SYNC_READ) |
-| Apollo4 / 4L / 4P | ✓ | ✓ | — | ✓ | DAXI flush (+invalidate); data memory is not CPU read-cached |
+| Apollo4 / 4L / 4P | ✓ | ✓ | ✓ | ✓ | DAXI line buffers: flush (+invalidate), invalidate |
 | Apollo5xx / 330P / 510L | ✓ | ✓ | ✓ | ✓ | split D-cache `clean` / `invalidate` / `clean+invalidate` |
 
-`invalidate_observed_data` is honored only on Apollo5-class parts, which have a
-real CPU data cache over data memory. On Apollo2/3/4 data memory is not CPU
-read-cached (Apollo4 DAXI is a write buffer, not a read cache), so that
-guarantee correctly reports unsupported rather than pretending to act.
+`invalidate_observed_data` is honored on Apollo5-class parts, which have a CPU
+data cache, and on Apollo4, whose DAXI line buffers hold read data for SSRAM,
+extended SRAM and MSPI apertures (TCM and MRAM bypass them). Call it before
+reading SSRAM that a DMA or another bus master wrote. On Apollo2/3 data memory
+is not CPU read-cached, so that guarantee reports unsupported rather than
+pretending to act.
+
+On Apollo4, `nsx_hw_init()`, `nsx_minimal_hw_init()` and `nsx_system_init()`
+enable 32 DAXI buffers, with unused shared lines aged out after 1024 to 3072
+cycles; `nsx_power_config()` applies the same setting. The chip's reset value
+(4 buffers) slows any loop that streams more than about 3 SSRAM regions at
+once, and the AmbiqSuite default that `am_bsp_low_power_init()` applies
+(ageing after 4 cycles) removes read reuse from the buffers.
 
 These helpers maintain data only; none of them touch the instruction cache.
 

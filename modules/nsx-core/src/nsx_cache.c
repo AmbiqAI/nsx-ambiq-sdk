@@ -94,15 +94,18 @@ uint32_t nsx_cache_invalidate_observed_data(void)
 {
     /*
      * Discard stale CPU copies so the next read observes external writes
-     * (host/DMA -> device). Only AP5-class parts expose a real data-cache
-     * invalidate. On AP2/AP3/AP4 data memory is not CPU read-cached (AP4 DAXI
-     * is a write buffer, not a read cache), so the guarantee is unsupported.
+     * (host/DMA -> device). AP5-class parts invalidate the data cache. AP4
+     * invalidates the DAXI line buffers, which hold read data for SSRAM,
+     * extended SRAM and MSPI apertures. AP2/AP3 data memory is not CPU
+     * read-cached, so the guarantee is unsupported there.
      */
 #if defined(AM_PART_APOLLO510) || defined(AM_PART_APOLLO510B) || \
     defined(AM_PART_APOLLO5A) || defined(AM_PART_APOLLO5B) || \
     defined(AM_PART_APOLLO510L) || defined(AM_PART_APOLLO330P) || \
     defined(AM_PART_ATOMIQ110)
     return am_hal_cachectrl_dcache_invalidate(NULL, false);
+#elif defined(AM_PART_APOLLO4P) || defined(AM_PART_APOLLO4L) || defined(AM_PART_APOLLO4)
+    return am_hal_daxi_control(AM_HAL_DAXI_CONTROL_INVALIDATE, NULL);
 #else
     return NSX_CACHE_UNSUPPORTED;
 #endif
@@ -142,7 +145,7 @@ uint32_t nsx_cache_sync_shared_data(void)
   #define NSX_CACHE_IMPL_SYNC_        1
 #elif defined(AM_PART_APOLLO4P) || defined(AM_PART_APOLLO4L) || defined(AM_PART_APOLLO4)
   #define NSX_CACHE_IMPL_PUBLISH_     1
-  #define NSX_CACHE_IMPL_INVALIDATE_  0
+  #define NSX_CACHE_IMPL_INVALIDATE_  1
   #define NSX_CACHE_IMPL_SYNC_        1
 #elif defined(AM_PART_APOLLO3) || defined(AM_PART_APOLLO3P)
   #define NSX_CACHE_IMPL_PUBLISH_     1
