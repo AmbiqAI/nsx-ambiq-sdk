@@ -32,6 +32,11 @@ extern power_t power; extern crypto_t crypto; extern itm_t itm;
 #define CRYPTO (&crypto)
 #define ITM (&itm)
 typedef unsigned am_hal_cachectrl_config_t;
+#define AM_HAL_DAXI_CONFIG_AGING_1024 10u
+#define AM_HAL_DAXI_CONFIG_NUMBUF_32 15u
+#define AM_HAL_DAXI_CONFIG_NUMFREEBUF_3 1u
+typedef struct {bool bDaxiPassThrough, bAgingSEnabled; unsigned eAgingCounter, eNumBuf, eNumFreeBuf;} am_hal_daxi_config_t;
+uint32_t am_hal_daxi_config(const am_hal_daxi_config_t *);
 extern const am_hal_cachectrl_config_t am_hal_cachectrl_defaults;
 typedef struct {unsigned eRlpConfig,eElpConfig,eClpConfig;} am_hal_pwrctrl_pwrmodctl_cpdlp_t;
 typedef union {unsigned PROFILE; struct {unsigned COLLAPSESTMANDSTMP:1;} PROFILE_b;} am_hal_spotmgr_profile_t;

@@ -104,7 +104,7 @@ uint32_t am_hal_pwrctrl_dsp_memory_config(unsigned dsp, am_hal_pwrctrl_dsp_memor
     (void)dsp; (void)cfg; assert(!"unexpected DSP memory reduction"); return FAILURE;
 }
 uint32_t am_hal_daxi_config(const am_hal_daxi_config_t *cfg) {
-    assert(config.need_ssram && !cfg->bDaxiPassThrough && !cfg->bAgingSEnabled);
+    assert(config.need_ssram && !cfg->bDaxiPassThrough && cfg->bAgingSEnabled);
     assert(cfg->eAgingCounter == AM_HAL_DAXI_CONFIG_AGING_1024);
     assert(cfg->eNumBuf == AM_HAL_DAXI_CONFIG_NUMBUF_32 && cfg->eNumFreeBuf == AM_HAL_DAXI_CONFIG_NUMFREEBUF_3);
     return operation("daxi");

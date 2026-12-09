@@ -8,6 +8,17 @@
   `-U` or explicitly pin the archive with `-D`.
 - Retain the AmbiqSuite payload and all 73 archives from 5.2.32. Update the
   BLE Device Information default firmware revision to 5.2.33.
+- Apollo4: NSX startup (`nsx_system_init()`, `nsx_hw_init()`,
+  `nsx_minimal_hw_init()`) and `nsx_power_configure()` set the DAXI to 32
+  buffers with unused shared lines aged out after 1024 to 3072 cycles. Startup
+  previously kept either the 4-buffer reset value, which slows loops that
+  stream more than about 3 SSRAM regions, or the AmbiqSuite default, which
+  ages lines out after 4 cycles and so slows every SSRAM data read.
+  `nsx_power_configure()` previously disabled ageing.
+- Apollo4: `nsx_cache_invalidate_observed_data()` invalidates the DAXI line
+  buffers, which hold read data for SSRAM, extended SRAM and MSPI apertures,
+  and `NSX_CACHE_HAS_INVALIDATE_OBSERVED` is 1. It previously reported
+  unsupported on the grounds that Apollo4 does not cache data reads.
 
 ## 5.2.32 - 2026-11-21
 

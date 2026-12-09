@@ -53,7 +53,8 @@ def test_system_preflight_and_order(system_backend, scenario):
 
 def test_minimal_failure_stops_setup(system_backend):
     family, _ = system_backend
-    for step in (0, 3, 4) if family in ('apollo3p', 'apollo4p') else (0, 5, 6):
+    steps = {'apollo3p': (0, 3, 4), 'apollo4p': (0, 3, 4, 29)}.get(family, (0, 5, 6))
+    for step in steps:
         run_backend(system_backend, 'minimal', step)
 
 
@@ -143,6 +144,14 @@ CONTRACT_CASES = ('full-none', 'full-itm', 'full-uart', 'minimal-none', 'minimal
 @pytest.mark.parametrize('system_backend', CONTRACT_FAMILIES, indirect=True)
 @pytest.mark.parametrize('scenario', CONTRACT_CASES)
 def test_startup_public_composition(system_backend, scenario):
+    run_backend(system_backend, 'contract', scenario)
+
+
+@pytest.mark.parametrize('system_backend', ('apollo4p', 'apollo4l'), indirect=True)
+@pytest.mark.parametrize('scenario', ('full-none', 'minimal-none', 'staged-full-itm', 'staged-minimal-itm',
+                                      'fail-daxi'))
+def test_apollo4_daxi_setting(system_backend, scenario):
+    # The DAXI setting is applied once on every startup path, and its failure stops startup.
     run_backend(system_backend, 'contract', scenario)
 
 

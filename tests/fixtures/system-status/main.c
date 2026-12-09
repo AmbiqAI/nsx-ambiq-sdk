@@ -10,7 +10,8 @@
 
 enum { CORE = 1, BSP, CACHE_CONFIG, CACHE_ENABLE, CPDLP, SPOT, FPU, STACK,
        CACHE, OTP_ON, CRYPTO_ON, DCU_GET, DCU_UPDATE, CRYPTO_OFF, OTP_OFF,
-       DEBUG, TPIU, GPIO, PRINT, PERF, PROFILE, ITM_OFF, PIN_HIGH, PIN_OUTPUT, TPIU_OFF, DETACH, PIN_DEFAULT, SWO_PREP };
+       DEBUG, TPIU, GPIO, PRINT, PERF, PROFILE, ITM_OFF, PIN_HIGH, PIN_OUTPUT, TPIU_OFF, DETACH, PIN_DEFAULT, SWO_PREP,
+       DAXI };
 static unsigned calls[64], count, failure, secondary_failure, irq_mask;
 static unsigned selected_mode, print_calls;
 uint32_t SystemCoreClock = 96000000;
@@ -53,6 +54,14 @@ void am_hal_interrupt_master_set(uint32_t mask) {irq_mask=mask;}
 void am_bsp_low_power_init(void) {(void)step(BSP);}
 uint32_t am_hal_cachectrl_config(const am_hal_cachectrl_config_t *cfg) {(void)cfg; return step(CACHE_CONFIG);}
 uint32_t am_hal_cachectrl_enable(void) {return step(CACHE_ENABLE);}
+#if defined(AM_PART_APOLLO4P) || defined(AM_PART_APOLLO4L)
+uint32_t am_hal_daxi_config(const am_hal_daxi_config_t *cfg) {
+    assert(!cfg->bDaxiPassThrough && cfg->bAgingSEnabled);
+    assert(cfg->eAgingCounter == AM_HAL_DAXI_CONFIG_AGING_1024 && cfg->eNumBuf == AM_HAL_DAXI_CONFIG_NUMBUF_32);
+    assert(cfg->eNumFreeBuf == AM_HAL_DAXI_CONFIG_NUMFREEBUF_3);
+    return step(DAXI);
+}
+#endif
 void am_hal_sysctrl_fpu_enable(void) {(void)step(FPU);}
 void am_hal_sysctrl_fpu_stacking_enable(bool lazy) {assert(lazy); (void)step(STACK);}
 uint32_t am_hal_pwrctrl_mcu_mode_select(unsigned mode) {
@@ -156,6 +165,11 @@ int main(int argc, char **argv) {
 #endif
         } else {
             assert(seen(FPU) == 1 && seen(STACK) == 1 && !seen(BSP));
+#if defined(AM_PART_APOLLO4P) || defined(AM_PART_APOLLO4L)
+            assert(seen(DAXI) == 1);
+#else
+            assert(!seen(DAXI));
+#endif
         }
     } else if (!strcmp(argv[1], "debug")) {
         assert(argc == 7 || argc == 8);
@@ -192,6 +206,11 @@ int main(int argc, char **argv) {
     } else if (!strcmp(argv[1], "success")) {
         assert(nsx_system_init(&cfg) == 0);
         assert(seen(CORE) == 1 && seen(BSP) == 1 && seen(CACHE) == 1 && seen(DEBUG) == 1);
+#if defined(AM_PART_APOLLO4P) || defined(AM_PART_APOLLO4L)
+        assert(seen(DAXI) == 1);
+#else
+        assert(!seen(DAXI));
+#endif
         unsigned debug_pos=0, perf_pos=0;
         for (unsigned i=0; i<count; ++i) {if(calls[i] == DEBUG) debug_pos=i; if(calls[i] == PERF) perf_pos=i;}
 #if !(defined(AM_PART_APOLLO3) || defined(AM_PART_APOLLO3P))
