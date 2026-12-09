@@ -10,6 +10,8 @@
  * I/D cache control with explicit clean/invalidate. Declared in nsx_mem.h.
  */
 
+#include <stddef.h>
+
 #include "nsx_mem.h"
 
 #include "am_mcu_apollo.h"
