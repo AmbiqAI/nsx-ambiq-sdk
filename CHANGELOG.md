@@ -22,7 +22,8 @@
 - Docs: `nsx_mem.h` and the nsx-core README give the Apollo4 order for DMA
   buffers: `nsx_cache_publish_writes()` before a transfer (including a
   receive into a buffer the CPU wrote earlier, since DAXI invalidate leaves
-  buffered CPU writes in place), no CPU writes during it, and
+  buffered CPU writes in place), a 16-byte-aligned, line-padded receive buffer
+  with no CPU writes during the transfer, and
   `nsx_cache_invalidate_observed_data()` after a receive. On Apollo5-class
   parts the same steps apply with a 32-byte-aligned, line-padded buffer and
   `nsx_cache_sync_shared_data()` after a receive, because

@@ -220,7 +220,11 @@ these steps:
      has written the buffer, for example to fill or clear it. DAXI invalidate
      drops only clean lines and leaves buffered CPU writes in place, so
      invalidating alone is not enough.
-  2. Do not write the buffer from the CPU while the transfer runs.
+  2. Do not write the buffer from the CPU while the transfer runs. Align the
+     buffer to 16 bytes (one DAXI line) and pad it to whole lines: a CPU write
+     to other data in a shared line leaves that line modified, invalidate does
+     not drop it, and the CPU can then read stale data for the buffer's bytes
+     in it.
   3. Call `nsx_cache_invalidate_observed_data()` after the transfer completes
      and before reading the data.
 

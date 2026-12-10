@@ -315,7 +315,11 @@
  *          DAXI invalidate drops only clean (shared) lines and leaves
  *          buffered CPU writes in place, so those writes could otherwise
  *          land on top of the DMA data.
- *       2. No CPU writes to the buffer while the transfer runs.
+ *       2. No CPU writes to the buffer while the transfer runs. Align the
+ *          buffer to 16 bytes (one DAXI line) and pad it to whole lines:
+ *          a CPU write to other data in a shared line leaves that line
+ *          modified, invalidate does not drop it, and the CPU can then
+ *          read stale data for the buffer's bytes in it.
  *       3. nsx_cache_invalidate_observed_data() after the transfer completes
  *          and before the CPU reads the data.
  *
