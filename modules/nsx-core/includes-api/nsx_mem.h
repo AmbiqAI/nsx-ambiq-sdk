@@ -297,10 +297,12 @@
  *         not maintain the instruction cache.
  *       - nsx_cache_invalidate_observed_data(): discard stale CPU copies so
  *         the next read observes external writes (host/DMA -> device). AP5
- *         invalidates the D-cache; AP4 invalidates the DAXI line buffers,
- *         which hold read data for SSRAM, extended SRAM and MSPI apertures.
- *         AP2/AP3 data memory is not CPU read-cached, so this reports
- *         unsupported there.
+ *         cleans and invalidates the whole D-cache, so it also writes back
+ *         every dirty line and costs the same as nsx_cache_sync_shared_data();
+ *         a plain invalidate would discard CPU writes not yet in memory. AP4
+ *         invalidates the DAXI line buffers, which hold read data for SSRAM,
+ *         extended SRAM and MSPI apertures. AP2/AP3 data memory is not CPU
+ *         read-cached, so this reports unsupported there.
  *       - nsx_cache_sync_shared_data(): conservative bidirectional sync point
  *         for a shared buffer. AP4 drains+invalidates DAXI, AP5 performs a
  *         clean+invalidate.
@@ -326,13 +328,18 @@
  * Some AmbiqSuite drivers perform part of this internally. Code that starts
  * DMA itself, or reads a DMA buffer directly, must do it.
  *
- * On AP5-class parts the same steps apply, with two changes:
- *   - Step 3 uses nsx_cache_sync_shared_data() (clean + invalidate).
- *     nsx_cache_invalidate_observed_data() invalidates the whole D-cache
- *     without cleaning it, so it discards dirty lines anywhere in memory.
- *   - Align the buffer to 32-byte cache lines and pad it to whole lines, so
- *     no other data shares a line with it. The clean in step 3 is then safe
- *     because steps 1 and 2 leave the buffer's lines clean.
+ * On AP5-class parts the same steps apply, with the buffer aligned to 32-byte
+ * cache lines and padded to whole lines, so no other data shares a line with
+ * it. Step 3 there cleans the whole D-cache before invalidating it, so:
+ *   - Step 1 is required: a dirty line left in the buffer would be written
+ *     back over the received data.
+ *   - Steps 1 and 2 must hold for every receive buffer with a transfer still
+ *     in flight, not only the one being completed, because the clean writes
+ *     back their dirty lines too.
+ * Through NSX 5.2.33, nsx_cache_invalidate_observed_data() on AP5 invalidated
+ * without cleaning and so discarded every dirty line in the D-cache; code that
+ * must run correctly on those releases should call
+ * nsx_cache_sync_shared_data() in step 3 instead.
  * The nsx-psram README covers the related case of DMA through the XIP alias.
  *
  * nsx_cache_flush() is retained as a backward-compatible alias of

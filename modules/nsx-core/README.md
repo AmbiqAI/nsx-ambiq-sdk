@@ -188,7 +188,8 @@ manual builds must supply the same HAL include paths and `gcc` (GCC/ATfE) or
   - `nsx_cache_publish_writes()` — make prior CPU writes visible to other bus
     masters (device → host/DMA).
   - `nsx_cache_invalidate_observed_data()` — discard stale CPU copies so the
-    next read observes external writes (host/DMA → device).
+    next read observes external writes (host/DMA → device). On Apollo5-class
+    parts it also writes back every dirty line first.
   - `nsx_cache_sync_shared_data()` — conservative bidirectional sync point for a
     shared buffer.
 - `nsx_cache_flush()` is retained as a backward-compatible alias of
@@ -201,7 +202,7 @@ Capability matrix (✓ = honored, — = reports `NSX_CACHE_UNSUPPORTED`):
 | Apollo2 | ✓ | — | — | — | enable/disable only; no public bus-flush |
 | Apollo3 / 3P | ✓ | ✓ | — | — | `am_hal_sysctrl_bus_write_flush()` (SYNC_READ) |
 | Apollo4 / 4L / 4P | ✓ | ✓ | ✓ | ✓ | DAXI line buffers: flush (+invalidate), invalidate |
-| Apollo5xx / 330P / 510L | ✓ | ✓ | ✓ | ✓ | split D-cache `clean` / `invalidate` / `clean+invalidate` |
+| Apollo5xx / 330P / 510L | ✓ | ✓ | ✓ | ✓ | split D-cache: publish `clean`; invalidate and sync `clean+invalidate` |
 
 `invalidate_observed_data` is honored on Apollo5-class parts, which have a CPU
 data cache, and on Apollo4, whose DAXI line buffers hold read data for SSRAM,
@@ -231,14 +232,22 @@ these steps:
 Some AmbiqSuite drivers perform part of this internally. Code that starts DMA
 itself, or reads a DMA buffer directly, must do it.
 
-On Apollo5-class parts the same steps apply, with two changes:
+On Apollo5-class parts the same steps apply, with the buffer aligned to
+32-byte cache lines and padded to whole lines, so no other data shares a line
+with it. There `nsx_cache_invalidate_observed_data()` cleans the whole D-cache
+before invalidating it, because the cache is write-back and a plain invalidate
+would also discard CPU writes not yet in memory. It costs the same as
+`nsx_cache_sync_shared_data()`. Because of the clean:
 
-- Step 3 uses `nsx_cache_sync_shared_data()` (clean and invalidate).
-  `nsx_cache_invalidate_observed_data()` invalidates the whole D-cache without
-  cleaning it, so it discards dirty lines anywhere in memory.
-- Align the buffer to 32-byte cache lines and pad it to whole lines, so no
-  other data shares a line with it. The clean in step 3 is then safe because
-  steps 1 and 2 leave the buffer's lines clean.
+- Step 1 is required: a dirty line left in the buffer would be written back
+  over the received data.
+- Steps 1 and 2 must hold for every receive buffer with a transfer still in
+  flight, not only the one being completed, because the clean writes back
+  their dirty lines too.
+
+Through NSX 5.2.33 it invalidated without cleaning and so discarded every
+dirty line in the D-cache; code that must run correctly on those releases
+should call `nsx_cache_sync_shared_data()` in step 3 instead.
 
 The [nsx-psram README](../nsx-psram/README.md) covers the related case of DMA
 through the XIP alias.
