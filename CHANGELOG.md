@@ -23,10 +23,11 @@
   buffers: `nsx_cache_publish_writes()` before a transfer (including a
   receive into a buffer the CPU wrote earlier, since DAXI invalidate leaves
   buffered CPU writes in place), no CPU writes during it, and
-  `nsx_cache_invalidate_observed_data()` after a receive. They also note that
-  on Apollo5-class parts `nsx_cache_invalidate_observed_data()` discards dirty
-  lines across the whole D-cache, so `nsx_cache_sync_shared_data()` is the
-  safer call after a receive.
+  `nsx_cache_invalidate_observed_data()` after a receive. On Apollo5-class
+  parts the same steps apply with a 32-byte-aligned, line-padded buffer and
+  `nsx_cache_sync_shared_data()` after a receive, because
+  `nsx_cache_invalidate_observed_data()` there discards dirty lines across the
+  whole D-cache.
 
 ## 5.2.32 - 2026-11-21
 

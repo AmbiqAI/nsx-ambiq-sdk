@@ -322,11 +322,14 @@
  * Some AmbiqSuite drivers perform part of this internally. Code that starts
  * DMA itself, or reads a DMA buffer directly, must do it.
  *
- * On AP5-class parts, nsx_cache_invalidate_observed_data() invalidates the
- * whole D-cache without cleaning it, so it discards dirty lines anywhere in
- * memory. Use nsx_cache_sync_shared_data() (clean + invalidate) after a
- * receive instead, and follow the cache-line alignment and ordering in the
- * nsx-psram README.
+ * On AP5-class parts the same steps apply, with two changes:
+ *   - Step 3 uses nsx_cache_sync_shared_data() (clean + invalidate).
+ *     nsx_cache_invalidate_observed_data() invalidates the whole D-cache
+ *     without cleaning it, so it discards dirty lines anywhere in memory.
+ *   - Align the buffer to 32-byte cache lines and pad it to whole lines, so
+ *     no other data shares a line with it. The clean in step 3 is then safe
+ *     because steps 1 and 2 leave the buffer's lines clean.
+ * The nsx-psram README covers the related case of DMA through the XIP alias.
  *
  * nsx_cache_flush() is retained as a backward-compatible alias of
  * nsx_cache_publish_writes() (and remains a no-op on parts without a public

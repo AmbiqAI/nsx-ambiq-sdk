@@ -227,11 +227,17 @@ these steps:
 Some AmbiqSuite drivers perform part of this internally. Code that starts DMA
 itself, or reads a DMA buffer directly, must do it.
 
-On Apollo5-class parts, `nsx_cache_invalidate_observed_data()` invalidates the
-whole D-cache without cleaning it, so it discards dirty lines anywhere in
-memory. After a receive, use `nsx_cache_sync_shared_data()` (clean and
-invalidate) instead, and follow the cache-line alignment and ordering in the
-[nsx-psram README](../nsx-psram/README.md).
+On Apollo5-class parts the same steps apply, with two changes:
+
+- Step 3 uses `nsx_cache_sync_shared_data()` (clean and invalidate).
+  `nsx_cache_invalidate_observed_data()` invalidates the whole D-cache without
+  cleaning it, so it discards dirty lines anywhere in memory.
+- Align the buffer to 32-byte cache lines and pad it to whole lines, so no
+  other data shares a line with it. The clean in step 3 is then safe because
+  steps 1 and 2 leave the buffer's lines clean.
+
+The [nsx-psram README](../nsx-psram/README.md) covers the related case of DMA
+through the XIP alias.
 
 On Apollo4, `nsx_hw_init()`, `nsx_minimal_hw_init()` and `nsx_system_init()`
 enable 32 DAXI buffers, with unused shared lines aged out after 1024 to 3072
