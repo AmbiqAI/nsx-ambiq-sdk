@@ -305,20 +305,28 @@
  *         for a shared buffer. AP4 drains+invalidates DAXI, AP5 performs a
  *         clean+invalidate.
  *
- * DMA buffers in cached or DAXI-buffered memory need both directions, in
- * this order:
+ * AP4 DMA buffers in SSRAM, extended SRAM or MSPI apertures:
  *
- *   1. nsx_cache_publish_writes() before starting the transfer, whenever the
- *      CPU has written the buffer. This includes a receive buffer that the
- *      CPU filled or cleared earlier: on AP4, DAXI invalidate drops only
- *      clean (shared) lines and leaves buffered CPU writes in place, so
- *      those writes could still land on top of the DMA data.
- *   2. No CPU writes to the buffer while the transfer runs.
- *   3. nsx_cache_invalidate_observed_data() after the transfer completes and
- *      before the CPU reads data the DMA wrote.
+ *   - Transmit (memory -> peripheral): call nsx_cache_publish_writes() after
+ *     the CPU's last write and before starting the transfer.
+ *   - Receive (peripheral -> memory):
+ *       1. nsx_cache_publish_writes() before starting the transfer if the
+ *          CPU has written the buffer, for example to fill or clear it.
+ *          DAXI invalidate drops only clean (shared) lines and leaves
+ *          buffered CPU writes in place, so those writes could otherwise
+ *          land on top of the DMA data.
+ *       2. No CPU writes to the buffer while the transfer runs.
+ *       3. nsx_cache_invalidate_observed_data() after the transfer completes
+ *          and before the CPU reads the data.
  *
  * Some AmbiqSuite drivers perform part of this internally. Code that starts
- * DMA itself, or reads a DMA buffer directly, must do all three steps.
+ * DMA itself, or reads a DMA buffer directly, must do it.
+ *
+ * On AP5-class parts, nsx_cache_invalidate_observed_data() invalidates the
+ * whole D-cache without cleaning it, so it discards dirty lines anywhere in
+ * memory. Use nsx_cache_sync_shared_data() (clean + invalidate) after a
+ * receive instead, and follow the cache-line alignment and ordering in the
+ * nsx-psram README.
  *
  * nsx_cache_flush() is retained as a backward-compatible alias of
  * nsx_cache_publish_writes() (and remains a no-op on parts without a public

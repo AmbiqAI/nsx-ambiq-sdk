@@ -19,11 +19,14 @@
   buffers, which hold read data for SSRAM, extended SRAM and MSPI apertures,
   and `NSX_CACHE_HAS_INVALIDATE_OBSERVED` is 1. It previously reported
   unsupported on the grounds that Apollo4 does not cache data reads.
-- Docs: `nsx_mem.h` and the nsx-core README give the order for DMA buffers:
-  `nsx_cache_publish_writes()` before the transfer (including for a receive
-  buffer the CPU wrote earlier), no CPU writes during it, and
-  `nsx_cache_invalidate_observed_data()` after it. On Apollo4, DAXI
-  invalidate leaves buffered CPU writes in place.
+- Docs: `nsx_mem.h` and the nsx-core README give the Apollo4 order for DMA
+  buffers: `nsx_cache_publish_writes()` before a transfer (including a
+  receive into a buffer the CPU wrote earlier, since DAXI invalidate leaves
+  buffered CPU writes in place), no CPU writes during it, and
+  `nsx_cache_invalidate_observed_data()` after a receive. They also note that
+  on Apollo5-class parts `nsx_cache_invalidate_observed_data()` discards dirty
+  lines across the whole D-cache, so `nsx_cache_sync_shared_data()` is the
+  safer call after a receive.
 
 ## 5.2.32 - 2026-11-21
 

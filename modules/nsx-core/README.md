@@ -210,19 +210,28 @@ reading SSRAM that a DMA or another bus master wrote. On Apollo2/3 data memory
 is not CPU read-cached, so that guarantee reports unsupported rather than
 pretending to act.
 
-For a DMA buffer in SSRAM (Apollo4) or in cached memory (Apollo5-class), use
-both helpers, in this order:
+On Apollo4, a DMA buffer in SSRAM, extended SRAM or an MSPI aperture needs
+these steps:
 
-1. Call `nsx_cache_publish_writes()` before starting the transfer whenever the
-   CPU has written the buffer, including a receive buffer that the CPU filled
-   or cleared earlier. On Apollo4, DAXI invalidate drops only clean lines and
-   leaves buffered CPU writes in place, so invalidating alone is not enough.
-2. Do not write the buffer from the CPU while the transfer runs.
-3. Call `nsx_cache_invalidate_observed_data()` after the transfer completes and
-   before reading what the DMA wrote.
+- **Transmit** (memory to peripheral): call `nsx_cache_publish_writes()` after
+  the CPU's last write and before starting the transfer.
+- **Receive** (peripheral to memory):
+  1. Call `nsx_cache_publish_writes()` before starting the transfer if the CPU
+     has written the buffer, for example to fill or clear it. DAXI invalidate
+     drops only clean lines and leaves buffered CPU writes in place, so
+     invalidating alone is not enough.
+  2. Do not write the buffer from the CPU while the transfer runs.
+  3. Call `nsx_cache_invalidate_observed_data()` after the transfer completes
+     and before reading the data.
 
 Some AmbiqSuite drivers perform part of this internally. Code that starts DMA
-itself, or reads a DMA buffer directly, must do all three steps.
+itself, or reads a DMA buffer directly, must do it.
+
+On Apollo5-class parts, `nsx_cache_invalidate_observed_data()` invalidates the
+whole D-cache without cleaning it, so it discards dirty lines anywhere in
+memory. After a receive, use `nsx_cache_sync_shared_data()` (clean and
+invalidate) instead, and follow the cache-line alignment and ordering in the
+[nsx-psram README](../nsx-psram/README.md).
 
 On Apollo4, `nsx_hw_init()`, `nsx_minimal_hw_init()` and `nsx_system_init()`
 enable 32 DAXI buffers, with unused shared lines aged out after 1024 to 3072
