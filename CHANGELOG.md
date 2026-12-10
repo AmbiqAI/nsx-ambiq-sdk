@@ -11,14 +11,19 @@
 - Apollo4: NSX startup (`nsx_system_init()`, `nsx_hw_init()`,
   `nsx_minimal_hw_init()`) and `nsx_power_configure()` set the DAXI to 32
   buffers with unused shared lines aged out after 1024 to 3072 cycles. Startup
-  previously kept either the 4-buffer reset value, which slows loops that
-  stream more than about 3 SSRAM regions, or the AmbiqSuite default, which
-  ages lines out after 4 cycles and so slows every SSRAM data read.
+  previously kept either 4 buffers, which slows loops that read more than 4
+  SSRAM regions at once, or the AmbiqSuite default, which ages lines out
+  within a few cycles and so slows every SSRAM data read.
   `nsx_power_configure()` previously disabled ageing.
 - Apollo4: `nsx_cache_invalidate_observed_data()` invalidates the DAXI line
   buffers, which hold read data for SSRAM, extended SRAM and MSPI apertures,
   and `NSX_CACHE_HAS_INVALIDATE_OBSERVED` is 1. It previously reported
   unsupported on the grounds that Apollo4 does not cache data reads.
+- Docs: `nsx_mem.h` and the nsx-core README give the order for DMA buffers:
+  `nsx_cache_publish_writes()` before the transfer (including for a receive
+  buffer the CPU wrote earlier), no CPU writes during it, and
+  `nsx_cache_invalidate_observed_data()` after it. On Apollo4, DAXI
+  invalidate leaves buffered CPU writes in place.
 
 ## 5.2.32 - 2026-11-21
 

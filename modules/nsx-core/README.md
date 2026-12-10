@@ -210,12 +210,27 @@ reading SSRAM that a DMA or another bus master wrote. On Apollo2/3 data memory
 is not CPU read-cached, so that guarantee reports unsupported rather than
 pretending to act.
 
+For a DMA buffer in SSRAM (Apollo4) or in cached memory (Apollo5-class), use
+both helpers, in this order:
+
+1. Call `nsx_cache_publish_writes()` before starting the transfer whenever the
+   CPU has written the buffer, including a receive buffer that the CPU filled
+   or cleared earlier. On Apollo4, DAXI invalidate drops only clean lines and
+   leaves buffered CPU writes in place, so invalidating alone is not enough.
+2. Do not write the buffer from the CPU while the transfer runs.
+3. Call `nsx_cache_invalidate_observed_data()` after the transfer completes and
+   before reading what the DMA wrote.
+
+Some AmbiqSuite drivers perform part of this internally. Code that starts DMA
+itself, or reads a DMA buffer directly, must do all three steps.
+
 On Apollo4, `nsx_hw_init()`, `nsx_minimal_hw_init()` and `nsx_system_init()`
 enable 32 DAXI buffers, with unused shared lines aged out after 1024 to 3072
-cycles; `nsx_power_config()` applies the same setting. The chip's reset value
-(4 buffers) slows any loop that streams more than about 3 SSRAM regions at
-once, and the AmbiqSuite default that `am_bsp_low_power_init()` applies
-(ageing after 4 cycles) removes read reuse from the buffers.
+cycles; `nsx_power_configure()` applies the same setting. Without it, two
+other settings are common. `nsx_core_init()` alone leaves 4 buffers, which
+slows any loop that reads more than 4 SSRAM regions at once. The AmbiqSuite
+default that `am_bsp_low_power_init()` applies ages unused lines out within a
+few cycles, which removes read reuse from the buffers.
 
 These helpers maintain data only; none of them touch the instruction cache.
 
