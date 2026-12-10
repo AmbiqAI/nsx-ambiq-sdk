@@ -96,8 +96,11 @@ uint32_t nsx_cache_invalidate_observed_data(void)
 {
     /*
      * Discard stale CPU copies so the next read observes external writes
-     * (host/DMA -> device). AP5-class parts invalidate the data cache. AP4
-     * invalidates the DAXI line buffers, which hold read data for SSRAM,
+     * (host/DMA -> device). AP5-class parts clean and invalidate the whole
+     * data cache: it is write-back, so a plain whole-cache invalidate would
+     * also discard every dirty line, wherever it belongs. The clean is safe
+     * when every receive buffer in flight follows the steps in nsx_mem.h.
+     * AP4 invalidates the DAXI line buffers, which hold read data for SSRAM,
      * extended SRAM and MSPI apertures. AP2/AP3 data memory is not CPU
      * read-cached, so the guarantee is unsupported there.
      */
@@ -105,7 +108,7 @@ uint32_t nsx_cache_invalidate_observed_data(void)
     defined(AM_PART_APOLLO5A) || defined(AM_PART_APOLLO5B) || \
     defined(AM_PART_APOLLO510L) || defined(AM_PART_APOLLO330P) || \
     defined(AM_PART_ATOMIQ110)
-    return am_hal_cachectrl_dcache_invalidate(NULL, false);
+    return am_hal_cachectrl_dcache_invalidate(NULL, true);
 #elif defined(AM_PART_APOLLO4P) || defined(AM_PART_APOLLO4L) || defined(AM_PART_APOLLO4)
     return am_hal_daxi_control(AM_HAL_DAXI_CONTROL_INVALIDATE, NULL);
 #else

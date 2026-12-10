@@ -1,13 +1,7 @@
 # Changelog
 
-## 5.2.33 - Unreleased
+## Unreleased
 
-- Reconfiguring a build directory with a different SDK root now selects the
-  matching HAL and BSP archives. Explicit archive selections stay pinned.
-  For an ambiguous legacy cache entry, CMake prints how to clear it with
-  `-U` or explicitly pin the archive with `-D`.
-- Retain the AmbiqSuite payload and all 73 archives from 5.2.32. Update the
-  BLE Device Information default firmware revision to 5.2.33.
 - Apollo4: NSX startup (`nsx_system_init()`, `nsx_hw_init()`,
   `nsx_minimal_hw_init()`) and `nsx_power_configure()` set the DAXI to 32
   buffers with unused shared lines aged out after 1024 to 3072 cycles. Startup
@@ -25,10 +19,24 @@
   buffered CPU writes in place), a 16-byte-aligned, line-padded receive buffer
   with no CPU writes during the transfer, and
   `nsx_cache_invalidate_observed_data()` after a receive. On Apollo5-class
-  parts the same steps apply with a 32-byte-aligned, line-padded buffer and
-  `nsx_cache_sync_shared_data()` after a receive, because
-  `nsx_cache_invalidate_observed_data()` there discards dirty lines across the
-  whole D-cache.
+  parts the same steps apply with a 32-byte-aligned, line-padded buffer.
+- Apollo5-class parts: `nsx_cache_invalidate_observed_data()` cleans and
+  invalidates the whole D-cache, the same operation as
+  `nsx_cache_sync_shared_data()`. Through 5.2.33 it invalidated without
+  cleaning, which discarded every dirty line in the D-cache (stack, globals,
+  other buffers), not only stale copies of the DMA buffer. Code that wrote a
+  receive buffer and relied on that discard must now call
+  `nsx_cache_publish_writes()` before starting the transfer; otherwise the
+  clean writes the CPU's data back over the received data.
+
+## 5.2.33 - 2026-11-22
+
+- Reconfiguring a build directory with a different SDK root now selects the
+  matching HAL and BSP archives. Explicit archive selections stay pinned.
+  For an ambiguous legacy cache entry, CMake prints how to clear it with
+  `-U` or explicitly pin the archive with `-D`.
+- Retain the AmbiqSuite payload and all 73 archives from 5.2.32. Update the
+  BLE Device Information default firmware revision to 5.2.33.
 
 ## 5.2.32 - 2026-11-21
 

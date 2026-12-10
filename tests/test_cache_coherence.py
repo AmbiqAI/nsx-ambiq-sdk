@@ -11,7 +11,8 @@ FAMILIES = {
     'apollo3p': ('AP3_FLUSH', 'NONE', 'NONE'),
     'apollo4p': ('DAXI_FLUSH', 'DAXI_INVALIDATE', 'DAXI_FLUSH'),
     'apollo4l': ('DAXI_FLUSH', 'DAXI_INVALIDATE', 'DAXI_FLUSH'),
-    'apollo510': ('DCACHE_CLEAN', 'DCACHE_INVALIDATE', 'DCACHE_CLEAN_INVALIDATE'),
+    # A plain whole-cache invalidate would discard every dirty line in the D-cache, so invalidate also cleans.
+    'apollo510': ('DCACHE_CLEAN', 'DCACHE_CLEAN_INVALIDATE', 'DCACHE_CLEAN_INVALIDATE'),
 }
 
 
