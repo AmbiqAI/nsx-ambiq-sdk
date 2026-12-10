@@ -305,6 +305,36 @@
  *         for a shared buffer. AP4 drains+invalidates DAXI, AP5 performs a
  *         clean+invalidate.
  *
+ * AP4 DMA buffers in SSRAM, extended SRAM or MSPI apertures:
+ *
+ *   - Transmit (memory -> peripheral): call nsx_cache_publish_writes() after
+ *     the CPU's last write and before starting the transfer.
+ *   - Receive (peripheral -> memory):
+ *       1. nsx_cache_publish_writes() before starting the transfer if the
+ *          CPU has written the buffer, for example to fill or clear it.
+ *          DAXI invalidate drops only clean (shared) lines and leaves
+ *          buffered CPU writes in place, so those writes could otherwise
+ *          land on top of the DMA data.
+ *       2. No CPU writes to the buffer while the transfer runs. Align the
+ *          buffer to 16 bytes (one DAXI line) and pad it to whole lines:
+ *          a CPU write to other data in a shared line leaves that line
+ *          modified, invalidate does not drop it, and the CPU can then
+ *          read stale data for the buffer's bytes in it.
+ *       3. nsx_cache_invalidate_observed_data() after the transfer completes
+ *          and before the CPU reads the data.
+ *
+ * Some AmbiqSuite drivers perform part of this internally. Code that starts
+ * DMA itself, or reads a DMA buffer directly, must do it.
+ *
+ * On AP5-class parts the same steps apply, with two changes:
+ *   - Step 3 uses nsx_cache_sync_shared_data() (clean + invalidate).
+ *     nsx_cache_invalidate_observed_data() invalidates the whole D-cache
+ *     without cleaning it, so it discards dirty lines anywhere in memory.
+ *   - Align the buffer to 32-byte cache lines and pad it to whole lines, so
+ *     no other data shares a line with it. The clean in step 3 is then safe
+ *     because steps 1 and 2 leave the buffer's lines clean.
+ * The nsx-psram README covers the related case of DMA through the XIP alias.
+ *
  * nsx_cache_flush() is retained as a backward-compatible alias of
  * nsx_cache_publish_writes() (and remains a no-op on parts without a public
  * bus-flush primitive, e.g. Apollo2).

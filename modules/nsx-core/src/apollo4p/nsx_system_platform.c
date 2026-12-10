@@ -22,9 +22,9 @@
  * nsx_platform_daxi_init — DAXI read buffering for SSRAM data
  *
  * Data reads from SSRAM, extended SRAM and MSPI apertures go through the
- * DAXI line buffers (16 bytes each). The reset value enables 4 buffers, so a
- * loop that streams more than about 3 SSRAM regions at once evicts its own
- * lines. am_hal_pwrctrl_low_power_init() (called by am_bsp_low_power_init())
+ * DAXI line buffers (16 bytes each). After nsx_core_init() alone, 4 buffers
+ * are enabled, so a loop that reads more than 4 SSRAM regions at once evicts
+ * its own lines. am_hal_pwrctrl_low_power_init() (called by am_bsp_low_power_init())
  * enables 32 buffers but ages unused shared lines out after a few cycles,
  * which removes read reuse. NSX enables 32 buffers and ages unused shared
  * lines out after 1024 to 3072 cycles: as fast as no ageing on measured
